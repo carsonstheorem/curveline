@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CurveLine — Math Tutoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #f8f6f1;
+      --surface: #ffffff;
+      --surface-tint: #f1ede4;
+      --ink: #141923;
+      --muted: #5a6270;
+      --accent: #c85a32;
+      --accent-hover: #ad4823;
+      --accent-soft: rgba(200, 90, 50, 0.1);
+      --border: rgba(20, 25, 35, 0.11);
+      --radius: 14px;
+      --shadow: 0 12px 32px rgba(20, 25, 35, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      background-image:
+        linear-gradient(to right, rgba(20, 25, 35, 0.032) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(20, 25, 35, 0.032) 1px, transparent 1px);
+      background-size: 40px 40px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Subtle background math watermarks */
+    .math-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+      font-family: "Fraunces", Georgia, serif;
+      color: rgba(20, 25, 35, 0.035);
+      user-select: none;
+    }
+
+    .math-glyph {
+      position: absolute;
+      font-style: italic;
+      line-height: 1;
+    }
+
+    .math-glyph.g1 { top: 14%; left: 4%; font-size: 5.5rem; transform: rotate(-6deg); }
+    .math-glyph.g2 { top: 28%; right: 5%; font-size: 4.8rem; transform: rotate(5deg); }
+    .math-glyph.g3 { top: 58%; left: 3%; font-size: 4.4rem; transform: rotate(-4deg); }
+    .math-glyph.g4 { bottom: 14%; right: 6%; font-size: 5.2rem; transform: rotate(4deg); }
+
+    header, main, footer, .modal-backdrop {
+      position: relative;
+      z-index: 1;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .mono {
+      font-family: "IBM Plex Mono", monospace;
+    }
+
+    .serif {
+      font-family: "Fraunces", Georgia, serif;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(248, 246, 241, 0.86);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 70px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      font-family: "Fraunces", Georgia, serif;
+      font-weight: 600;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.95rem;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(200, 90, 50, 0.24);
+      padding: 3px 8px;
+      border-radius: 7px;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: color 0.2s ease;
+    }
+
+    nav a:hover {
+      color: var(--ink);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.16s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.985);
+    }
+
+    .btn-sm {
+      padding: 8px 13px;
+      font-size: 0.84rem;
+      border-radius: 8px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover {
+      border-color: rgba(20, 25, 35, 0.28);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 60px;
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-family: "Fraunces", Georgia, serif;
+      font-weight: 500;
+      font-size: clamp(2.3rem, 4.6vw, 3.55rem);
+      line-height: 1.09;
+      letter-spacing: -0.025em;
+      margin-bottom: 18px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 54ch;
+      margin-bottom: 26px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .proof-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      display: grid;
+      gap: 12px;
+    }
+
+    .eq-box {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.88rem;
+      color: var(--ink);
+      background: var(--surface-tint);
+      padding: 11px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .eq-tag {
+      font-size: 0.72rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    /* Sections */
+    section.block {
+      padding: 62px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-head {
+      margin-bottom: 26px;
+      max-width: 64ch;
+    }
+
+    h2 {
+      font-family: "Fraunces", Georgia, serif;
+      font-weight: 500;
+      font-size: clamp(1.7rem, 3vw, 2.3rem);
+      letter-spacing: -0.02em;
+      line-height: 1.18;
+      margin-bottom: 10px;
+    }
+
+    .section-head p {
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    /* Program & About Grid */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-tag {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.78rem;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .panel h3 {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.4rem;
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+
+    .panel p {
+      color: var(--muted);
+      font-size: 0.96rem;
+      margin-bottom: 14px;
+    }
+
+    .panel p:last-child {
+      margin-bottom: 0;
+    }
+
+    .formula-strip {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--surface-tint);
+      border: 1px dashed rgba(20, 25, 35, 0.2);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.85rem;
+      color: var(--ink);
+    }
+
+    .topic-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .pill {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-tint);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    /* Single Rate Card */
+    .rate-card {
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .rate-num {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: clamp(2.5rem, 5vw, 3.4rem);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      margin: 8px 0 12px;
+    }
+
+    .rate-num span {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .rate-desc {
+      color: var(--muted);
+      font-size: 0.98rem;
+      margin-bottom: 20px;
+      max-width: 48ch;
+    }
+
+    .feature-list {
+      list-style: none;
+      display: grid;
+      gap: 10px;
+      font-size: 0.94rem;
+      color: var(--ink);
+      background: var(--surface-tint);
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .feature-list li::before {
+      content: "∫ ";
+      font-family: "Fraunces", Georgia, serif;
+      font-style: italic;
+      color: var(--accent);
+      margin-right: 4px;
+    }
+
+    /* Contact */
+    .contact-box {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 30px;
+      box-shadow: var(--shadow);
+    }
+
+    .contact-aside p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 16px;
+    }
+
+    .meta-item {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.84rem;
+      color: var(--ink);
+      padding: 10px 12px;
+      background: var(--surface-tint);
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    form {
+      display: grid;
+      gap: 14px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--ink);
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.94rem;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #fff;
+    }
+
+    textarea {
+      min-height: 104px;
+      resize: vertical;
+    }
+
+    .status-msg {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 9px;
+      background: rgba(34, 120, 74, 0.1);
+      border: 1px solid rgba(34, 120, 74, 0.28);
+      color: #195936;
+      font-size: 0.9rem;
+    }
+
+    .status-msg.visible {
+      display: block;
+    }
+
+    /* Footer */
+    footer {
+      padding: 30px 0 44px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Modal & Admin Panel */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 25, 35, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 720px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px;
+      box-shadow: 0 24px 64px rgba(20, 25, 35, 0.22);
+    }
+
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .msg-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .msg-item {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .msg-item.unread {
+      border-left: 4px solid var(--accent);
+      background: #fff;
+    }
+
+    .msg-meta {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .msg-body {
+      font-size: 0.93rem;
+      color: var(--ink);
+      margin: 8px 0 10px;
+      white-space: pre-wrap;
+    }
+
+    .msg-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .error-text {
+      color: #b42318;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    .error-text.visible {
+      display: block;
+    }
+
+    @media (max-width: 860px) {
+      .hero,
+      .two-col,
+      .rate-card,
+      .contact-box {
+        grid-template-columns: 1fr;
+      }
+
+      nav a:not(.btn) {
+        display: none;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="math-bg" aria-hidden="true">
+    <span class="math-glyph g1">∫ f(x) dx</span>
+    <span class="math-glyph g2">∑ aₙ</span>
+    <span class="math-glyph g3">lim x→0</span>
+    <span class="math-glyph g4">dy/dx</span>
+  </div>
+
+  <header>
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-mark">∑</span>
+        <span>CurveLine</span>
+      </a>
+      <nav>
+        <a href="#program">Program</a>
+        <a href="#about">About</a>
+        <a href="#pricing">Rate</a>
+        <a class="btn btn-primary" href="#contact">Book a Session</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">1-on-1 Math Tutoring · $15 / hr</div>
+        <h1>Functions, integrals, and sums—without the panic.</h1>
+        <p>
+          Clear, step-by-step math tutoring focused on how a problem actually works, from
+          arithmetic and algebra to calculus, number theory, and set theory.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#contact">Send a Message</a>
+          <a class="btn btn-ghost" href="#pricing">$15 / hr Rate</a>
+        </div>
+      </div>
+
+      <aside class="proof-card" aria-label="Math notation examples">
+        <div class="eq-box">
+          <span>f(x) = y</span>
+          <span class="eq-tag">Function</span>
+        </div>
+        <div class="eq-box">
+          <span>∫ₐᵇ f(x) dx = F(b) − F(a)</span>
+          <span class="eq-tag">Integral</span>
+        </div>
+        <div class="eq-box">
+          <span>∑ᵢ₌₁ⁿ aᵢ = a₁ + a₂ + … + aₙ</span>
+          <span class="eq-tag">Summation</span>
+        </div>
+      </aside>
+    </section>
+
+    <section id="program" class="block">
+      <div class="two-col">
+        <article class="panel">
+          <span class="panel-tag">// 01. THE PROGRAM</span>
+          <h3>How CurveLine works</h3>
+          <p>
+            Math gets heavy fast when rules stack up on top of each other. We slow things down,
+            trace how inputs map to outputs in a function, see what a summation is really adding
+            up, and connect integrals back to area and accumulation.
+          </p>
+          <p>
+            Bring homework, study guides, or a topic you missed in class—we work through it
+            together at a pace that sticks.
+          </p>
+          <div class="formula-strip">
+            Goal: lim<sub>(understanding → solid)</sub> cramming = 0
+          </div>
+          <div class="topic-pills">
+            <span class="pill">Arithmetic</span>
+            <span class="pill">Pre-Algebra</span>
+            <span class="pill">Algebra</span>
+            <span class="pill">Geometry</span>
+            <span class="pill">Pre-Calc</span>
+            <span class="pill">Calculus</span>
+            <span class="pill">Number Theory</span>
+            <span class="pill">Set Theory</span>
+          </div>
+        </article>
+
+        <article id="about" class="panel">
+          <span class="panel-tag">// 02. ABOUT ME</span>
+          <h3>Your tutor: Carson</h3>
+          <p>
+            I'm a student who has always been drawn to math and enjoys computer science, too.
+            Over time, I've seen how much clearer tough concepts become when someone takes the
+            time to break them down step by step instead of just handing out formulas to memorize.
+          </p>
+          <p>
+            Whether you're building fundamentals in arithmetic, pre-algebra, algebra, and geometry,
+            preparing for pre-calc and calculus, or exploring abstract ideas in number theory and
+            set theory, I focus on showing how the pieces fit together.
+          </p>
+          <p>
+            I believe everyone deserves access to a solid education—no matter your background,
+            race, ethnicity, sex, or socioeconomic status. That's a big part of why I keep
+            sessions straightforward, welcoming, and focused on building real understanding.
+          </p>
+          <div class="formula-strip">
+            ∫<sub>0</sub><sup>session</sup> patience · clarity dt
+          </div>
+          <div class="topic-pills">
+            <span class="pill">Math &amp; CS Student</span>
+            <span class="pill">Education for All</span>
+            <span class="pill">[Online / Local]</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="pricing" class="block">
+      <div class="section-head">
+        <div class="eyebrow">Single Rate</div>
+        <h2>$15 per hour. Straightforward.</h2>
+        <p>One simple rate for 1-on-1 sessions—no tiers, no hidden add-ons.</p>
+      </div>
+
+      <div class="rate-card">
+        <div>
+          <span class="panel-tag">// 1-ON-1 TUTORING RATE</span>
+          <h3>Hourly Session</h3>
+          <div class="rate-num">$15 <span>/ hour</span></div>
+          <p class="rate-desc">
+            Book as needed for homework help, test prep, or regular weekly sessions covering
+            arithmetic through calculus, number theory, and set theory.
+          </p>
+          <a class="btn btn-primary" href="#contact">Message to Schedule</a>
+        </div>
+
+        <ul class="feature-list">
+          <li>1-on-1 focused math session ($15/hr)</li>
+          <li>Arithmetic, pre-algebra, algebra &amp; geometry</li>
+          <li>Pre-calc, calculus, number theory &amp; set theory</li>
+          <li>Help with classwork, quizzes, and exam prep</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="contact" class="block">
+      <div class="section-head">
+        <div class="eyebrow">Contact</div>
+        <h2>Drop a message.</h2>
+        <p>Tell me what topic you're working on and what days/times usually work for you.</p>
+      </div>
+
+      <div class="contact-box">
+        <div class="contact-aside">
+          <p>
+            Questions about arithmetic, algebra, calculus, number theory, set theory, or booking
+            a $15/hr session? Send it over here.
+          </p>
+          <div class="meta-item">Rate: $15 / hour</div>
+          <div class="meta-item">Format: [Zoom / Discord / In-Person]</div>
+          <div class="meta-item">Admin Inbox: Use "Tutor Login" below to view saved messages</div>
+        </div>
+
+        <form id="contactForm">
+          <div class="field-row">
+            <div>
+              <label for="name">Your Name</label>
+              <input id="name" name="name" type="text" placeholder="Alex Rivera" required />
+            </div>
+            <div>
+              <label for="email">Email or Contact</label>
+              <input id="email" name="email" type="text" placeholder="alex@example.com" required />
+            </div>
+          </div>
+
+          <div>
+            <label for="topic">Topic / Class</label>
+            <input
+              id="topic"
+              name="topic"
+              type="text"
+              placeholder="e.g., Algebra, Geometry, Calculus, Number Theory"
+              required
+            />
+          </div>
+
+          <div>
+            <label for="message">Message &amp; Availability</label>
+            <textarea
+              id="message"
+              name="message"
+              placeholder="What do you want to work on, and when are you free?"
+              required
+            ></textarea>
+          </div>
+
+          <button class="btn btn-primary" type="submit">Send Message</button>
+          <div id="statusMsg" class="status-msg" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>CurveLine — ∑ aₙ · ∫ f(x) dx</span>
+      <div class="footer-actions">
+        <span>$15/hr Math Tutoring</span>
+        <button id="openAdminBtn" class="btn btn-ghost btn-sm" type="button">
+          Tutor Login <span id="unreadBadge" class="mono"></span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Login / Admin Panel Modal -->
+  <div id="adminModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+    <div class="modal-card">
+      <div class="modal-top">
+        <div>
+          <div class="eyebrow" style="margin-bottom:4px;">Tutor Portal</div>
+          <h3 id="adminTitle" class="serif" style="font-size:1.45rem;">Messages &amp; Login</h3>
+        </div>
+        <button id="closeAdminBtn" class="btn btn-ghost btn-sm" type="button">Close</button>
+      </div>
+
+      <!-- Login View -->
+      <div id="loginView">
+        <p style="color:var(--muted); font-size:0.92rem; margin-bottom:14px;">
+          Sign in to view messages saved in this browser. Default demo passcode is
+          <span class="mono">curveline15</span> (change <code>TUTOR_PASSCODE</code> in the script).
+        </p>
+        <form id="loginForm">
+          <div>
+            <label for="passcode">Tutor Passcode</label>
+            <input id="passcode" type="password" placeholder="Enter passcode" required />
+          </div>
+          <div id="loginError" class="error-text">Incorrect passcode. Try "curveline15" for this demo.</div>
+          <div style="display:flex; gap:10px; margin-top:4px;">
+            <button class="btn btn-primary btn-sm" type="submit">Log In</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Inbox View -->
+      <div id="inboxView" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <span id="inboxCount" class="mono" style="font-size:0.84rem; color:var(--muted);"></span>
+          <div style="display:flex; gap:8px;">
+            <button id="seedDemoBtn" class="btn btn-ghost btn-sm" type="button">Add Sample Msg</button>
+            <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button">Log Out</button>
+          </div>
+        </div>
+        <div id="messagesList" class="msg-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "curveline_messages_v1";
+    const AUTH_KEY = "curveline_tutor_authed_v1";
+    const TUTOR_PASSCODE = "curveline15"; // Change this before publishing
+
+    const contactForm = document.getElementById("contactForm");
+    const statusMsg = document.getElementById("statusMsg");
+    const adminModal = document.getElementById("adminModal");
+    const openAdminBtn = document.getElementById("openAdminBtn");
+    const closeAdminBtn = document.getElementById("closeAdminBtn");
+    const loginView = document.getElementById("loginView");
+    const inboxView = document.getElementById("inboxView");
+    const loginForm = document.getElementById("loginForm");
+    const loginError = document.getElementById("loginError");
+    const passcodeInput = document.getElementById("passcode");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const seedDemoBtn = document.getElementById("seedDemoBtn");
+    const messagesList = document.getElementById("messagesList");
+    const inboxCount = document.getElementById("inboxCount");
+    const unreadBadge = document.getElementById("unreadBadge");
+
+    function loadMessages() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveMessages(msgs) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(msgs));
+      updateUnreadBadge();
+      if (inboxView.style.display !== "none") {
+        renderMessages();
+      }
+    }
+
+    function updateUnreadBadge() {
+      const unread = loadMessages().filter((m) => !m.read).length;
+      unreadBadge.textContent = unread > 0 ? `(${unread})` : "";
+    }
+
+    function escapeHTML(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // Save incoming contact form messages
+    contactForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("name").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const topic = document.getElementById("topic").value.trim();
+      const message = document.getElementById("message").value.trim();
+
+      const msgs = loadMessages();
+      msgs.unshift({
+        id: Date.now().toString(36),
+        name,
+        email,
+        topic,
+        message,
+        read: false,
+        createdAt: new Date().toLocaleString()
+      });
+      saveMessages(msgs);
+
+      statusMsg.textContent = `Sent, ${name}. Your note on "${topic}" ($15/hr) is saved in the Tutor Inbox.`;
+      statusMsg.classList.add("visible");
+      contactForm.reset();
+    });
+
+    function syncModalView() {
+      const authed = sessionStorage.getItem(AUTH_KEY) === "true";
+      loginView.style.display = authed ? "none" : "block";
+      inboxView.style.display = authed ? "block" : "none";
+      loginError.classList.remove("visible");
+      if (authed) {
+        renderMessages();
+      }
+    }
+
+    function renderMessages() {
+      const msgs = loadMessages();
+      const unreadCount = msgs.filter((m) => !m.read).length;
+      inboxCount.textContent = `${msgs.length} total · ${unreadCount} unread`;
+
+      if (msgs.length === 0) {
+        messagesList.innerHTML = `<p class="msg-body" style="color:var(--muted);">No messages yet. Test the contact form or click "Add Sample Msg".</p>`;
+        return;
+      }
+
+      messagesList.innerHTML = msgs
+        .map(
+          (m) => `
+          <div class="msg-item ${m.read ? "" : "unread"}">
+            <div class="msg-meta">
+              <span><strong>${escapeHTML(m.name)}</strong> &lt;${escapeHTML(m.email)}&gt;</span>
+              <span>${escapeHTML(m.createdAt)}</span>
+            </div>
+            <div class="mono" style="font-size:0.8rem; color:var(--accent);">Topic: ${escapeHTML(m.topic)}</div>
+            <p class="msg-body">${escapeHTML(m.message)}</p>
+            <div class="msg-controls">
+              <button class="btn btn-ghost btn-sm" type="button" onclick="toggleRead('${m.id}')">
+                ${m.read ? "Mark Unread" : "Mark Read"}
+              </button>
+              <button class="btn btn-ghost btn-sm" type="button" onclick="deleteMessage('${m.id}')">
+                Delete
+              </button>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    window.toggleRead = function (id) {
+      const msgs = loadMessages().map((m) => (m.id === id ? { ...m, read: !m.read } : m));
+      saveMessages(msgs);
+    };
+
+    window.deleteMessage = function (id) {
+      const msgs = loadMessages().filter((m) => m.id !== id);
+      saveMessages(msgs);
+    };
+
+    openAdminBtn.addEventListener("click", () => {
+      adminModal.classList.add("open");
+      syncModalView();
+      if (sessionStorage.getItem(AUTH_KEY) !== "true") {
+        passcodeInput.focus();
+      }
+    });
+
+    closeAdminBtn.addEventListener("click", () => {
+      adminModal.classList.remove("open");
+    });
+
+    adminModal.addEventListener("click", (e) => {
+      if (e.target === adminModal) {
+        adminModal.classList.remove("open");
+      }
+    });
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (passcodeInput.value === TUTOR_PASSCODE) {
+        sessionStorage.setItem(AUTH_KEY, "true");
+        passcodeInput.value = "";
+        syncModalView();
+      } else {
+        loginError.classList.add("visible");
+      }
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      sessionStorage.removeItem(AUTH_KEY);
+      syncModalView();
+    });
+
+    seedDemoBtn.addEventListener("click", () => {
+      const msgs = loadMessages();
+      msgs.unshift({
+        id: (Date.now() + Math.random()).toString(36),
+        name: "Samira Patel",
+        email: "samira@example.com",
+        topic: "Definite Integrals & ∑ Notation",
+        message: "Hey! Could we go over u-substitution and Riemann sums this week? Free after 5pm.",
+        read: false,
+        createdAt: new Date().toLocaleString()
+      });
+      saveMessages(msgs);
+    });
+
+    updateUnreadBadge();
+  </script>
+</body>
+</html>
